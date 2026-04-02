@@ -1,25 +1,20 @@
 import { useLocation } from "wouter";
 import { useEffect, useRef } from "react";
 import { Mic, Languages, Volume2, Sparkles, ChevronRight, Globe, Zap, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
-const VIDEO_URL =
-  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260328_115001_bcdaa3b4-03de-47e7-ad63-ae3e392c32d4.mp4";
-
-// Multicultural floating phrases — same concept ("hello / good to meet you") across many scripts
 const FLOATING_PHRASES = [
-  { text: "Bonjour", lang: "French",    top: "12%", left: "8%",  delay: "0s",   dur: "9s"  },
-  { text: "こんにちは", lang: "Japanese", top: "22%", left: "78%", delay: "2.5s", dur: "11s" },
-  { text: "Hola",    lang: "Spanish",  top: "55%", left: "6%",  delay: "1s",   dur: "10s" },
-  { text: "مرحبا",   lang: "Arabic",   top: "68%", left: "82%", delay: "3.5s", dur: "8s"  },
-  { text: "Ciao",    lang: "Italian",  top: "78%", left: "14%", delay: "0.5s", dur: "12s" },
-  { text: "안녕하세요", lang: "Korean",   top: "35%", left: "85%", delay: "4s",   dur: "9.5s"},
-  { text: "Hallo",   lang: "German",   top: "18%", left: "55%", delay: "6s",   dur: "10s" },
-  { text: "Olá",     lang: "Portuguese",top:"80%", left: "60%", delay: "2s",   dur: "8.5s"},
-  { text: "你好",    lang: "Chinese",  top: "45%", left: "2%",  delay: "5s",   dur: "11s" },
-  { text: "Привет",  lang: "Russian",  top: "8%",  left: "32%", delay: "7s",   dur: "9s"  },
-  { text: "नमस्ते",  lang: "Hindi",    top: "62%", left: "45%", delay: "3s",   dur: "12s" },
-  { text: "Merhaba", lang: "Turkish",  top: "30%", left: "22%", delay: "8s",   dur: "10s" },
+  { text: "Bonjour",   lang: "French",     top: "12%", left: "8%",  delay: "0s",   dur: "9s"  },
+  { text: "こんにちは", lang: "Japanese",   top: "22%", left: "78%", delay: "2.5s", dur: "11s" },
+  { text: "Hola",      lang: "Spanish",    top: "55%", left: "6%",  delay: "1s",   dur: "10s" },
+  { text: "مرحبا",    lang: "Arabic",     top: "68%", left: "82%", delay: "3.5s", dur: "8s"  },
+  { text: "Ciao",      lang: "Italian",    top: "78%", left: "14%", delay: "0.5s", dur: "12s" },
+  { text: "안녕하세요", lang: "Korean",    top: "35%", left: "85%", delay: "4s",   dur: "9.5s"},
+  { text: "Hallo",     lang: "German",     top: "18%", left: "55%", delay: "6s",   dur: "10s" },
+  { text: "Olá",       lang: "Portuguese", top: "80%", left: "60%", delay: "2s",   dur: "8.5s"},
+  { text: "你好",      lang: "Chinese",    top: "45%", left: "2%",  delay: "5s",   dur: "11s" },
+  { text: "Привет",    lang: "Russian",    top: "8%",  left: "32%", delay: "7s",   dur: "9s"  },
+  { text: "नमस्ते",   lang: "Hindi",      top: "62%", left: "45%", delay: "3s",   dur: "12s" },
+  { text: "Merhaba",   lang: "Turkish",    top: "30%", left: "22%", delay: "8s",   dur: "10s" },
 ];
 
 const FEATURES = [
@@ -47,100 +42,232 @@ const FEATURES = [
 
 const SCENARIOS = ["Restaurant", "Airport", "Small Talk", "Business", "Hotel", "Shopping"];
 
-function VideoBackground() {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const rafRef = useRef<number | null>(null);
-  const fadingOutRef = useRef(false);
+interface Ripple {
+  x: number;
+  y: number;
+  r: number;
+  maxR: number;
+  alpha: number;
+  speed: number;
+  color: string;
+}
+
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  alpha: number;
+  color: string;
+}
+
+interface Orb {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  color: string;
+  alpha: number;
+}
+
+function CanvasBackground() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-    function cancelRaf() {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let animId: number;
+    let W = 0;
+    let H = 0;
+
+    const ripples: Ripple[] = [];
+    const particles: Particle[] = [];
+    const orbs: Orb[] = [];
+
+    const RIPPLE_COLORS = [
+      "rgba(238,82,48,",   // warm orange
+      "rgba(255,140,60,",  // amber
+      "rgba(200,60,30,",   // deep red-orange
+      "rgba(255,200,100,", // gold
+    ];
+
+    function resize() {
+      W = canvas!.offsetWidth;
+      H = canvas!.offsetHeight;
+      canvas!.width = W;
+      canvas!.height = H;
+      initOrbs();
+    }
+
+    function initOrbs() {
+      orbs.length = 0;
+      const configs = [
+        { x: 0.15, y: 0.3,  r: 0.28, color: "238,82,48",   alpha: 0.07 },
+        { x: 0.8,  y: 0.6,  r: 0.22, color: "255,140,50",  alpha: 0.05 },
+        { x: 0.5,  y: 0.85, r: 0.25, color: "180,40,20",   alpha: 0.06 },
+        { x: 0.65, y: 0.15, r: 0.18, color: "255,180,80",  alpha: 0.04 },
+      ];
+      for (const c of configs) {
+        orbs.push({
+          x: c.x * W,
+          y: c.y * H,
+          vx: (Math.random() - 0.5) * 0.15,
+          vy: (Math.random() - 0.5) * 0.12,
+          radius: c.r * Math.min(W, H),
+          color: c.color,
+          alpha: c.alpha,
+        });
       }
     }
 
-    function fadeIn(duration = 500) {
-      cancelRaf();
-      const start = performance.now();
-      const from = video!.style.opacity ? parseFloat(video!.style.opacity) : 0;
-      function step(now: number) {
-        const progress = Math.min((now - start) / duration, 1);
-        video!.style.opacity = String(from + (1 - from) * progress);
-        if (progress < 1) rafRef.current = requestAnimationFrame(step);
-      }
-      rafRef.current = requestAnimationFrame(step);
+    function spawnRipple() {
+      const cx = W * (0.3 + Math.random() * 0.4);
+      const cy = H * (0.3 + Math.random() * 0.4);
+      const color = RIPPLE_COLORS[Math.floor(Math.random() * RIPPLE_COLORS.length)];
+      ripples.push({
+        x: cx,
+        y: cy,
+        r: 0,
+        maxR: 80 + Math.random() * 120,
+        alpha: 0.45,
+        speed: 0.6 + Math.random() * 0.8,
+        color,
+      });
     }
 
-    function fadeOut(duration = 500, onDone?: () => void) {
-      cancelRaf();
-      const start = performance.now();
-      const from = video!.style.opacity ? parseFloat(video!.style.opacity) : 1;
-      function step(now: number) {
-        const progress = Math.min((now - start) / duration, 1);
-        video!.style.opacity = String(from * (1 - progress));
-        if (progress < 1) {
-          rafRef.current = requestAnimationFrame(step);
-        } else {
-          onDone?.();
+    function spawnParticles() {
+      const colors = ["255,200,120", "255,140,60", "238,82,48", "255,220,160"];
+      for (let i = 0; i < 60; i++) {
+        particles.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          vx: (Math.random() - 0.5) * 0.3,
+          vy: -(0.1 + Math.random() * 0.4),
+          r: 0.8 + Math.random() * 1.8,
+          alpha: 0.1 + Math.random() * 0.4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+        });
+      }
+    }
+
+    let lastRipple = 0;
+    const RIPPLE_INTERVAL = 800;
+
+    function draw(ts: number) {
+      ctx!.clearRect(0, 0, W, H);
+
+      // Base gradient
+      const bg = ctx!.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#0a0604");
+      bg.addColorStop(0.5, "#110a06");
+      bg.addColorStop(1, "#0d0806");
+      ctx!.fillStyle = bg;
+      ctx!.fillRect(0, 0, W, H);
+
+      // Orbs
+      for (const orb of orbs) {
+        orb.x += orb.vx;
+        orb.y += orb.vy;
+        if (orb.x < -orb.radius * 0.5) orb.vx = Math.abs(orb.vx);
+        if (orb.x > W + orb.radius * 0.5) orb.vx = -Math.abs(orb.vx);
+        if (orb.y < -orb.radius * 0.5) orb.vy = Math.abs(orb.vy);
+        if (orb.y > H + orb.radius * 0.5) orb.vy = -Math.abs(orb.vy);
+
+        const grad = ctx!.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, orb.radius);
+        grad.addColorStop(0, `rgba(${orb.color},${orb.alpha})`);
+        grad.addColorStop(1, `rgba(${orb.color},0)`);
+        ctx!.fillStyle = grad;
+        ctx!.beginPath();
+        ctx!.arc(orb.x, orb.y, orb.radius, 0, Math.PI * 2);
+        ctx!.fill();
+      }
+
+      // Spawn ripples
+      if (ts - lastRipple > RIPPLE_INTERVAL) {
+        spawnRipple();
+        lastRipple = ts;
+      }
+
+      // Draw + update ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += rp.speed;
+        rp.alpha = 0.45 * (1 - rp.r / rp.maxR);
+
+        if (rp.alpha <= 0 || rp.r >= rp.maxR) {
+          ripples.splice(i, 1);
+          continue;
+        }
+
+        ctx!.beginPath();
+        ctx!.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx!.strokeStyle = `${rp.color}${rp.alpha.toFixed(3)})`;
+        ctx!.lineWidth = 1.5;
+        ctx!.stroke();
+
+        // Inner ghost ring
+        if (rp.r > 20) {
+          ctx!.beginPath();
+          ctx!.arc(rp.x, rp.y, rp.r * 0.6, 0, Math.PI * 2);
+          ctx!.strokeStyle = `${rp.color}${(rp.alpha * 0.4).toFixed(3)})`;
+          ctx!.lineWidth = 0.8;
+          ctx!.stroke();
         }
       }
-      rafRef.current = requestAnimationFrame(step);
-    }
 
-    function handleTimeUpdate() {
-      if (!video) return;
-      const remaining = video.duration - video.currentTime;
-      if (remaining <= 0.55 && !fadingOutRef.current) {
-        fadingOutRef.current = true;
-        fadeOut(500);
+      // Particles
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
+        if (p.x < 0) p.x = W;
+        if (p.x > W) p.x = 0;
+
+        ctx!.beginPath();
+        ctx!.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx!.fillStyle = `rgba(${p.color},${p.alpha})`;
+        ctx!.fill();
       }
+
+      // Subtle horizontal scan line shimmer
+      const scanY = ((ts / 8000) % 1) * H;
+      const scan = ctx!.createLinearGradient(0, scanY - 40, 0, scanY + 40);
+      scan.addColorStop(0, "rgba(255,160,60,0)");
+      scan.addColorStop(0.5, "rgba(255,160,60,0.025)");
+      scan.addColorStop(1, "rgba(255,160,60,0)");
+      ctx!.fillStyle = scan;
+      ctx!.fillRect(0, scanY - 40, W, 80);
+
+      animId = requestAnimationFrame(draw);
     }
 
-    function handleEnded() {
-      if (!video) return;
-      video.style.opacity = "0";
-      fadingOutRef.current = false;
-      setTimeout(() => {
-        video.currentTime = 0;
-        video.play().then(() => fadeIn(500)).catch(() => {});
-      }, 100);
-    }
-
-    function handleCanPlay() {
-      video.play().then(() => fadeIn(500)).catch(() => {});
-    }
-
-    video.style.opacity = "0";
-    video.addEventListener("canplaythrough", handleCanPlay, { once: true });
-    video.addEventListener("timeupdate", handleTimeUpdate);
-    video.addEventListener("ended", handleEnded);
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+    resize();
+    spawnParticles();
+    animId = requestAnimationFrame(draw);
 
     return () => {
-      cancelRaf();
-      video.removeEventListener("timeupdate", handleTimeUpdate);
-      video.removeEventListener("ended", handleEnded);
+      cancelAnimationFrame(animId);
+      ro.disconnect();
     };
   }, []);
 
   return (
-    <video
-      ref={videoRef}
-      src={VIDEO_URL}
-      muted
-      playsInline
-      preload="auto"
+    <canvas
+      ref={canvasRef}
       style={{
-        opacity: 0,
         position: "absolute",
         inset: 0,
         width: "100%",
         height: "100%",
-        objectFit: "cover",
-        transform: "translateY(17%)",
+        display: "block",
       }}
     />
   );
@@ -152,19 +279,19 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-black text-foreground overflow-x-hidden">
 
-      {/* ── HERO — full screen with video background ── */}
+      {/* ── HERO ── */}
       <section className="relative min-h-screen bg-black overflow-hidden flex flex-col">
 
-        {/* Background video */}
-        <VideoBackground />
+        {/* Original canvas animation */}
+        <CanvasBackground />
 
-        {/* Dark overlay gradient */}
+        {/* Dark overlay gradient for readability */}
         <div
           style={{
             position: "absolute",
             inset: 0,
             background:
-              "linear-gradient(to bottom, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.25) 40%, rgba(0,0,0,0.6) 100%)",
+              "linear-gradient(to bottom, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.15) 40%, rgba(0,0,0,0.65) 100%)",
             zIndex: 1,
           }}
         />
@@ -241,7 +368,6 @@ export default function Home() {
             Record a phrase, get a natural translation, and hear it spoken back — in 12 languages, instantly.
           </p>
 
-          {/* CTA row */}
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <button
               data-testid="button-start-hero"
@@ -262,7 +388,7 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Social / scroll hint at bottom */}
+        {/* Language badges row */}
         <div className="relative z-10 flex justify-center gap-4 pb-10">
           {["EN", "ES", "FR", "DE", "JA", "ZH"].map((code) => (
             <span
@@ -275,7 +401,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── FEATURES — below the fold, back to light theme ── */}
+      {/* ── FEATURES ── */}
       <section className="py-20 px-6 bg-muted/40">
         <div className="max-w-5xl mx-auto">
           <h2 className="text-3xl font-bold text-center mb-14 tracking-tight">
@@ -316,7 +442,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── BOTTOM CTA — dark with glass ── */}
+      {/* ── BOTTOM CTA ── */}
       <section className="relative py-28 px-6 bg-black overflow-hidden">
         <div
           style={{
