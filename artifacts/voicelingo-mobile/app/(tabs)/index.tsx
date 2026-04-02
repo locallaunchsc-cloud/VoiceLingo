@@ -143,10 +143,13 @@ export default function PracticeScreen() {
         encoding: FileSystem.EncodingType.Base64,
       });
 
+      // NOTE: all generated mutations require { data: <body> } wrapper
       const transcribeResult = await transcribeMutation.mutateAsync({
-        audioBase64: base64,
-        mimeType: "audio/m4a",
-        sourceLanguage: "en",
+        data: {
+          audioBase64: base64,
+          mimeType: "audio/m4a",
+          sourceLanguage: "en",
+        },
       });
 
       const transcript = transcribeResult.transcript;
@@ -158,10 +161,12 @@ export default function PracticeScreen() {
 
       setMode("translating");
       const translateResult = await translateMutation.mutateAsync({
-        text: transcript,
-        sourceLanguage: "en",
-        targetLanguage: targetLanguage.code,
-        scenario: scenario ?? undefined,
+        data: {
+          text: transcript,
+          sourceLanguage: "en",
+          targetLanguage: targetLanguage.code,
+          scenario: scenario ?? undefined,
+        },
       });
 
       const translated: TranslationResult = {
@@ -215,10 +220,13 @@ export default function PracticeScreen() {
         await soundRef.current.unloadAsync();
         soundRef.current = null;
       }
+      // NOTE: generated mutation requires { data: <body> }
       const speakResult = await speakMutation.mutateAsync({
-        text: result.translation,
-        voiceId: selectedVoiceId ?? undefined,
-        language: targetLanguage.code,
+        data: {
+          text: result.translation,
+          voiceId: selectedVoiceId ?? undefined,
+          language: targetLanguage.code,
+        },
       });
       await Audio.setAudioModeAsync({
         allowsRecordingIOS: false,
@@ -409,8 +417,7 @@ export default function PracticeScreen() {
               style={[
                 styles.chipText,
                 {
-                  color:
-                    scenario === s ? "#fff" : colors.mutedForeground,
+                  color: scenario === s ? "#fff" : colors.mutedForeground,
                 },
               ]}
             >
@@ -508,7 +515,10 @@ export default function PracticeScreen() {
               disabled={mode === "playing" || speakMutation.isPending}
               style={[
                 styles.actionBtn,
-                { backgroundColor: colors.primary + "18", borderColor: colors.primary + "44" },
+                {
+                  backgroundColor: colors.primary + "18",
+                  borderColor: colors.primary + "44",
+                },
               ]}
               activeOpacity={0.7}
             >
@@ -532,7 +542,10 @@ export default function PracticeScreen() {
             >
               <Feather name="copy" size={18} color={colors.mutedForeground} />
               <Text
-                style={[styles.actionBtnText, { color: colors.mutedForeground }]}
+                style={[
+                  styles.actionBtnText,
+                  { color: colors.mutedForeground },
+                ]}
               >
                 Copy
               </Text>
@@ -542,7 +555,12 @@ export default function PracticeScreen() {
               onPress={handleReset}
               style={[
                 styles.actionBtn,
-                { backgroundColor: colors.muted, borderColor: colors.border },
+                {
+                  backgroundColor: colors.muted,
+                  borderColor: colors.border,
+                  flex: 0,
+                  paddingHorizontal: 14,
+                },
               ]}
               activeOpacity={0.7}
             >
@@ -552,20 +570,13 @@ export default function PracticeScreen() {
         </View>
       )}
 
-      {/* Bottom padding */}
-      <View
-        style={{
-          height: isWeb ? 34 : 0,
-        }}
-      />
+      <View style={{ height: isWeb ? 34 : 0 }} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -582,18 +593,9 @@ const styles = StyleSheet.create({
     borderRadius: 100,
     borderWidth: 1,
   },
-  langFlag: {
-    fontSize: 18,
-  },
-  langName: {
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  appName: {
-    fontSize: 17,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-  },
+  langFlag: { fontSize: 18 },
+  langName: { fontSize: 15, fontWeight: "600" },
+  appName: { fontSize: 17, fontWeight: "700", letterSpacing: -0.3 },
   langDropdown: {
     marginHorizontal: 16,
     borderRadius: 16,
@@ -601,11 +603,7 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 4,
   },
-  langGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
+  langGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   langOption: {
     flexDirection: "row",
     alignItems: "center",
@@ -615,16 +613,9 @@ const styles = StyleSheet.create({
     borderRadius: 100,
     borderWidth: 1,
   },
-  langOptionFlag: {
-    fontSize: 16,
-  },
-  langOptionName: {
-    fontSize: 13,
-    fontWeight: "500",
-  },
-  scenarioRow: {
-    maxHeight: 48,
-  },
+  langOptionFlag: { fontSize: 16 },
+  langOptionName: { fontSize: 13, fontWeight: "500" },
+  scenarioRow: { maxHeight: 48 },
   scenarioScroll: {
     paddingHorizontal: 16,
     gap: 8,
@@ -636,10 +627,7 @@ const styles = StyleSheet.create({
     borderRadius: 100,
     borderWidth: 1,
   },
-  chipText: {
-    fontSize: 13,
-    fontWeight: "500",
-  },
+  chipText: { fontSize: 13, fontWeight: "500" },
   centerArea: {
     flex: 1,
     alignItems: "center",
@@ -664,25 +652,14 @@ const styles = StyleSheet.create({
     shadowRadius: 20,
     elevation: 12,
   },
-  statusText: {
-    fontSize: 15,
-    fontWeight: "500",
-    letterSpacing: 0.2,
-  },
+  statusText: { fontSize: 15, fontWeight: "500", letterSpacing: 0.2 },
   errorBox: {
     alignItems: "center",
     gap: 10,
     paddingHorizontal: 32,
   },
-  errorText: {
-    fontSize: 15,
-    textAlign: "center",
-    lineHeight: 22,
-  },
-  retryText: {
-    fontSize: 15,
-    fontWeight: "600",
-  },
+  errorText: { fontSize: 15, textAlign: "center", lineHeight: 22 },
+  retryText: { fontSize: 15, fontWeight: "600" },
   translationCard: {
     margin: 16,
     borderRadius: 20,
@@ -691,29 +668,11 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 8,
   },
-  sourceText: {
-    fontSize: 13,
-    fontStyle: "italic",
-  },
-  translationText: {
-    fontSize: 22,
-    fontWeight: "700",
-    lineHeight: 30,
-  },
-  romanization: {
-    fontSize: 14,
-    fontStyle: "italic",
-    fontWeight: "500",
-  },
-  explanation: {
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  cardActions: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 4,
-  },
+  sourceText: { fontSize: 13, fontStyle: "italic" },
+  translationText: { fontSize: 22, fontWeight: "700", lineHeight: 30 },
+  romanization: { fontSize: 14, fontStyle: "italic", fontWeight: "500" },
+  explanation: { fontSize: 13, lineHeight: 19 },
+  cardActions: { flexDirection: "row", gap: 8, marginTop: 4 },
   actionBtn: {
     flex: 1,
     flexDirection: "row",
@@ -724,8 +683,5 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
   },
-  actionBtnText: {
-    fontSize: 14,
-    fontWeight: "600",
-  },
+  actionBtnText: { fontSize: 14, fontWeight: "600" },
 });
