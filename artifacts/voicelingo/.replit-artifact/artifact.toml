@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "VoiceLingo"
+version = "1.0.0"
+id = "artifacts/voicelingo"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24407
+
+[services.development]
+run = "pnpm --filter @workspace/voicelingo run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/voicelingo", "run", "build" ]
+publicDir = "artifacts/voicelingo/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24407"
+BASE_PATH = "/"

@@ -3,13 +3,21 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: VoiceLingo API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: transcribe
+    description: Speech transcription
+  - name: translate
+    description: Phrase translation
+  - name: speak
+    description: Text-to-speech
+  - name: voice-design
+    description: ElevenLabs Voice Design
 paths:
   /healthz:
     get:
@@ -24,6 +32,135 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /transcribe:
+    post:
+      operationId: transcribeAudio
+      tags: [transcribe]
+      summary: Transcribe audio to text
+      description: Takes audio data as base64 and returns transcribed text using OpenAI Whisper
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TranscribeRequest"
+      responses:
+        "200":
+          description: Transcription result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranscribeResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /translate:
+    post:
+      operationId: translatePhrase
+      tags: [translate]
+      summary: Translate a phrase to target language
+      description: Translates text to the target language with natural spoken form and romanization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TranslateRequest"
+      responses:
+        "200":
+          description: Translation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranslateResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /speak:
+    post:
+      operationId: speakText
+      tags: [speak]
+      summary: Convert text to speech using ElevenLabs
+      description: Generates audio from text using ElevenLabs TTS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpeakRequest"
+      responses:
+        "200":
+          description: Audio data as base64
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpeakResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /voice-design:
+    post:
+      operationId: designVoice
+      tags: [voice-design]
+      summary: Design a custom AI voice using ElevenLabs
+      description: Creates a custom voice from a text description using ElevenLabs Voice Design API
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoiceDesignRequest"
+      responses:
+        "200":
+          description: Designed voice result with preview audio
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VoiceDesignResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +171,140 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        details:
+          type: string
+      required:
+        - error
+
+    TranscribeRequest:
+      type: object
+      properties:
+        audioBase64:
+          type: string
+          description: Base64-encoded audio data
+        mimeType:
+          type: string
+          description: MIME type of the audio (e.g. audio/webm, audio/mp4)
+          default: audio/webm
+        sourceLanguage:
+          type: string
+          description: BCP-47 language code of the source language (e.g. en, es, fr)
+          default: en
+      required:
+        - audioBase64
+
+    TranscribeResponse:
+      type: object
+      properties:
+        transcript:
+          type: string
+          description: The transcribed text
+        language:
+          type: string
+          description: Detected language code
+      required:
+        - transcript
+
+    TranslateRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          description: Text to translate
+        sourceLanguage:
+          type: string
+          description: Source language code (e.g. en)
+        targetLanguage:
+          type: string
+          description: Target language code (e.g. es, fr, ja, zh)
+        scenario:
+          type: string
+          description: Optional scenario context (e.g. restaurant, airport, small_talk, business)
+      required:
+        - text
+        - sourceLanguage
+        - targetLanguage
+
+    TranslateResponse:
+      type: object
+      properties:
+        translation:
+          type: string
+          description: Natural spoken translation in target language
+        romanization:
+          type: string
+          description: Romanization/pronunciation hint (for non-Latin scripts)
+        explanation:
+          type: string
+          description: Brief note on tone, register, or cultural context
+        sourceText:
+          type: string
+          description: Original source text
+      required:
+        - translation
+        - sourceText
+
+    SpeakRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          description: Text to convert to speech
+        voiceId:
+          type: string
+          description: ElevenLabs voice ID (uses default if not provided)
+        language:
+          type: string
+          description: Target language code for voice model selection
+      required:
+        - text
+
+    SpeakResponse:
+      type: object
+      properties:
+        audioBase64:
+          type: string
+          description: Base64-encoded MP3 audio
+        mimeType:
+          type: string
+          description: Audio MIME type (audio/mpeg)
+      required:
+        - audioBase64
+        - mimeType
+
+    VoiceDesignRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          description: Text description of the desired voice (e.g. "A warm, friendly female tutor with a slight French accent")
+        previewText:
+          type: string
+          description: Sample text to preview the voice with
+          default: "Hello! I'm your language tutor. Let's practice together."
+      required:
+        - description
+
+    VoiceDesignResponse:
+      type: object
+      properties:
+        voiceId:
+          type: string
+          description: ElevenLabs voice ID of the created voice
+        name:
+          type: string
+          description: Generated name for the voice
+        previewAudioBase64:
+          type: string
+          description: Base64-encoded preview audio
+        previewMimeType:
+          type: string
+          description: MIME type of preview audio
+      required:
+        - voiceId
+        - name

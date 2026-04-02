@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "dtr9d9t6TdmvVYqlPEZv1"
+uri = "file://artifacts/voicelingo/public/hero.png"
+type = "image"
+title = "Abstract sound waves and microphone"
