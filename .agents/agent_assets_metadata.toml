@@ -6,3 +6,9 @@ id = "dtr9d9t6TdmvVYqlPEZv1"
 uri = "file://artifacts/voicelingo/public/hero.png"
 type = "image"
 title = "Abstract sound waves and microphone"
+
+[[generated]]
+id = "jeltO6O6SPG0NBOqjcEEa"
+uri = "file://artifacts/voicelingo-mobile/assets/images/icon.png"
+type = "image"
+title = "generated_image"

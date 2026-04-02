@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/mobile/"
+title = "VoiceLingo Mobile"
+version = "1.0.0"
+id = "artifacts/voicelingo-mobile"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/mobile/" ]
+localPort = 22162
+
+[services.development]
+run = "pnpm --filter @workspace/voicelingo-mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/voicelingo-mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/voicelingo-mobile", "run", "serve" ]
+
+[services.env]
+PORT = "22162"
+BASE_PATH = "/mobile/"
