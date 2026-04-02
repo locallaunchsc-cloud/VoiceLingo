@@ -1,0 +1,96 @@
+Build a polished, deployable web app called VoiceLingo for the ElevenHacks Replit challenge.
+
+Hackathon requirement:
+This app must use ElevenLabs Voice Design as a real feature. Voice Cloning is optional and should not block shipping.
+
+Product:
+VoiceLingo is a voice-first language practice app where users speak a phrase, the app transcribes it, converts it into a natural phrase in a target language, and plays it back using ElevenLabs text-to-speech. Users can also generate a custom AI tutor voice using ElevenLabs Voice Design and use that voice for playback.
+
+Primary goal:
+Ship a working MVP today. Prioritize a complete and polished end-to-end flow over extra features.
+
+Required stack:
+- Next.js latest
+- TypeScript
+- Tailwind CSS
+- App Router
+- Replit-friendly setup
+- Server API routes
+- Clean modern UI
+- Responsive on mobile and desktop
+
+Required app flow:
+1. User chooses source language and target language
+2. User records audio in browser or selects a demo phrase
+3. App transcribes speech to text
+4. App rewrites/translates it into a natural spoken phrase
+5. App generates speech with ElevenLabs
+6. User can play, replay, and copy the result
+7. User can generate and select a custom tutor voice using ElevenLabs Voice Design
+
+Required pages:
+- Landing page
+- Main app page
+
+Required features:
+- Browser audio recording with MediaRecorder
+- Transcript display
+- Natural spoken translation output
+- Pronunciation hint / romanization when relevant
+- Audio playback
+- Copy button
+- Save-to-session phrase history
+- Preset demo phrases
+- Scenario chips like restaurant, airport, small talk, business intro
+- Voice Design panel that:
+  - takes a text description of a voice
+  - calls ElevenLabs Voice Design
+  - shows previews if supported
+  - lets the user save/select the designed voice for playback
+
+Important implementation rule:
+Do not spend time on full Voice Cloning unless everything else is already complete. If included at all, keep it as a clearly marked “coming next” advanced stub.
+
+Server routes:
+- /api/transcribe
+- /api/translate
+- /api/speak
+- /api/voice-design
+
+Environment variables:
+- ELEVENLABS_API_KEY
+- OPENAI_API_KEY
+
+Behavior:
+- If transcription fails, show a retry message
+- If TTS fails, still show the translated phrase
+- Disable buttons while loading
+- Add polished loading states and empty states
+- No fake buttons or dead UI
+
+Design direction:
+- Premium, startup-quality UI
+- Minimal, elegant, dark/light mode
+- No generic AI gradients
+- Strong typography
+- Mobile friendly
+- Demo-video friendly
+
+Deliverables:
+- Fully working app
+- README
+- .env.example
+- Ready to deploy on Replit
+
+Priority order:
+1. Working transcribe -> translate -> speak loop
+2. Voice Design working
+3. Beautiful UI
+4. Phrase history and demo mode
+5. Anything else only if time remains
+
+After generating the project:
+- run it
+- fix all TypeScript/runtime issues
+- verify mobile layout
+- verify the main demo flow works
